@@ -13,35 +13,53 @@ Parse a Snowflake to get information about it's creation.
 		<EnforceCodeStyleInBuild>True</EnforceCodeStyleInBuild>
 		<EnableNETAnalyzers>True</EnableNETAnalyzers>
 		<AnalysisLevel>latest-all</AnalysisLevel>
-		<VersionPrefix>1.6</VersionPrefix>
-		<VersionSuffix>$([System.DateTime]::UtcNow.ToString(yyyy)).$([System.DateTime]::UtcNow.DayOfYear.ToString())</VersionSuffix>
-		<Version>$(VersionPrefix).$(VersionSuffix)</Version>
+		<NBGV_SetVersion>false</NBGV_SetVersion>
+		<NBGV_EmitThisAssemblyClass>false</NBGV_EmitThisAssemblyClass>
 		<PackageLicenseExpression>BSD-3-Clause</PackageLicenseExpression>
 		<Deterministic>True</Deterministic>
 		<LangVersion>latest</LangVersion>
 		<PublishRepositoryUrl>true</PublishRepositoryUrl>
 		<EmbedUntrackedSources>true</EmbedUntrackedSources>
+		<IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
 		<PackageProjectUrl>https://fenase.github.io/projects/SnowflakeIDGenerator</PackageProjectUrl>
-		<PackageReleaseNotes>$([System.IO.File]::ReadAllText("$(MSBuildProjectDirectory)/../CHANGELOG.md"))</PackageReleaseNotes>
+		<PackageReleaseNotes>$([System.IO.File]::ReadAllText("$(MSBuildProjectDirectory)/../CHANGELOG.md").Replace("`r`n", "`n"))</PackageReleaseNotes>
 		<GenerateDocumentationFile>True</GenerateDocumentationFile>
+		<DebugType>embedded</DebugType>
+		<CheckForOverflowUnderflow>True</CheckForOverflowUnderflow>
+		<TreatWarningsAsErrors>True</TreatWarningsAsErrors>
 	</PropertyGroup>
 
-	<PropertyGroup Condition="'$(TF_BUILD)' == 'true'">
+	<PropertyGroup Condition="'$(TF_BUILD)' == 'true' Or '$(GITHUB_ACTIONS)' == 'true'">
 		<ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
 		<DebugType>embedded</DebugType>
 	</PropertyGroup>
 
-	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|AnyCPU'">
-		<CheckForOverflowUnderflow>True</CheckForOverflowUnderflow>
-		<TreatWarningsAsErrors>False</TreatWarningsAsErrors>
-		<DebugType>embedded</DebugType>
-	</PropertyGroup>
+	<Target Name="SetVersionFromCommitDate" DependsOnTargets="GetBuildVersion" AfterTargets="GetBuildVersion" BeforeTargets="GetAssemblyVersion;GenerateNuspec;_GetOutputItemsFromPack">
+		<PropertyGroup>
+			<!-- Fallback to 2000-01-01 UTC if built from a source archive without a .git directory -->
+			<CommitTicks Condition="'$(GitCommitDateTicks)' != ''">$(GitCommitDateTicks)</CommitTicks>
+			<CommitTicks Condition="'$(CommitTicks)' == ''">630822816000000000</CommitTicks>
 
-	<PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|AnyCPU'">
-		<CheckForOverflowUnderflow>True</CheckForOverflowUnderflow>
-		<TreatWarningsAsErrors>False</TreatWarningsAsErrors>
-		<DebugType>embedded</DebugType>
+			<CommitYear>$([System.DateTime]::new($(CommitTicks), System.DateTimeKind.Utc).ToString('yyyy'))</CommitYear>
+			<CommitDayOfYear>$([System.DateTime]::new($(CommitTicks), System.DateTimeKind.Utc).DayOfYear)</CommitDayOfYear>
+			<CommitHour>$([System.DateTime]::new($(CommitTicks), System.DateTimeKind.Utc).ToString('HH'))</CommitHour>
+
+			<VersionPrefix Condition="'$(MajorMinorVersion)' != ''">$(MajorMinorVersion)</VersionPrefix>
+			<!-- Numeric 4-part base version for AssemblyVersion and FileVersion -->
+			<NumericVersion>$(VersionPrefix).$(CommitYear).$(CommitDayOfYear)$(CommitHour)</NumericVersion>
+
+			<!-- Append $(PrereleaseVersion) (e.g., "-alpha") for SemVer / NuGet -->
+			<Version>$(NumericVersion)$(PrereleaseVersion)</Version>
+			<PackageVersion>$(Version)</PackageVersion>
+
+			<!-- Keep AssemblyVersion and FileVersion strictly numeric -->
+			<AssemblyVersion>$(NumericVersion)</AssemblyVersion>
+			<FileVersion>$(NumericVersion)</FileVersion>
+
+			<InformationalVersion Condition="'$(GitCommitIdShort)' != ''">$(Version)+$(GitCommitIdShort)</InformationalVersion>
+			<InformationalVersion Condition="'$(GitCommitIdShort)' == ''">$(Version)</InformationalVersion>
 	</PropertyGroup>
+	</Target>
 
 	<ItemGroup>
 		<None Include="..\README.md">
@@ -62,6 +80,9 @@ Parse a Snowflake to get information about it's creation.
 		<PackageReference Include="Microsoft.SourceLink.GitHub" Version="11.0.101">
 			<PrivateAssets>all</PrivateAssets>
 			<IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+		</PackageReference>
+		<PackageReference Include="Nerdbank.GitVersioning" Version="3.10.94">
+			<PrivateAssets>all</PrivateAssets>
 		</PackageReference>
 	</ItemGroup>
 
