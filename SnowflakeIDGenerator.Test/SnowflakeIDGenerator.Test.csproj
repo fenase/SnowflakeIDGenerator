@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<PropertyGroup>
-		<TargetFrameworks>net10.0;net9.0;net8.0;net6.0;net48;net40</TargetFrameworks>
+		<TargetFrameworks>net11.0;net10.0;net9.0;net8.0;net6.0;net48;net40</TargetFrameworks>
 		<Nullable>enable</Nullable>
 		<Deterministic>True</Deterministic>
 		<LangVersion>latest</LangVersion>
@@ -51,16 +51,20 @@
 		<ProjectReference Include="..\SnowflakeIDGenerator.DependencyInjection\SnowflakeIDGenerator.DependencyInjection.csproj" />
 	</ItemGroup>
 
+	<ItemGroup Condition="'$(TargetFramework)' == 'net11.0'">
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="[11,)" />
+	</ItemGroup>
+
 	<ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="[10,)" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="[10,11)" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(TargetFramework)' == 'net9.0' OR '$(TargetFramework)' == 'net8.0' OR '$(TargetFramework)' == 'net48'">
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="[9.0.8,)" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="[9.0.8,10)" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(TargetFramework)' == 'net6.0'">
-		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+		<PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="[8.0.1,9)" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(TargetFramework)' == 'net20' or '$(TargetFramework)' == 'net35' or '$(TargetFramework)' == 'net40' or '$(TargetFramework)' == 'net48'">
